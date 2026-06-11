@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>页间拾贝-版画鉴赏</title>
+    <meta
+      name="description"
+      content="1900年前西方版画检索、地图浏览、版画家关系网络、细节放大与收藏比较"
+    />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://unpkg.com" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <p class="eyebrow">Public Museum APIs</p>
+          <h1>页间拾贝-版画鉴赏</h1>
+        </div>
+        <form id="searchForm" class="searchbar" autocomplete="off">
+          <label class="search-input" aria-label="检索版画">
+            <i data-lucide="search"></i>
+            <input
+              id="searchInput"
+              type="search"
+              value="Rembrandt"
+              placeholder="搜索作家、主题、技法，如 Durer / Goya / etching"
+            />
+          </label>
+          <button class="primary-btn" type="submit">
+            <i data-lucide="sparkles"></i>
+            <span>检索</span>
+          </button>
+        </form>
+      </header>
+
+      <main class="workspace">
+        <aside class="filter-panel" aria-label="筛选条件">
+          <section class="filter-section">
+            <div class="section-head">
+              <h2>筛选</h2>
+              <button id="resetFilters" class="icon-btn" type="button" title="重置筛选">
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+            </div>
+            <label>
+              地域
+              <select id="regionFilter">
+                <option value="">全部地域</option>
+              </select>
+            </label>
+            <label>
+              作家
+              <input id="artistFilter" type="text" placeholder="例如 Rembrandt, Durer" />
+            </label>
+            <label>
+              主题
+              <input id="themeFilter" type="text" placeholder="例如 portrait, saint, landscape" />
+            </label>
+            <label>
+              年代上限
+              <input id="maxYearFilter" type="number" value="1900" min="1400" max="1900" step="10" />
+            </label>
+            <label class="toggle-row">
+              <input id="printsOnlyFilter" type="checkbox" checked />
+              <span>只看版画/纸本图像</span>
+            </label>
+          </section>
+
+          <section class="filter-section">
+            <h2>数据源</h2>
+            <label class="toggle-row">
+              <input class="source-filter" type="checkbox" value="aic" />
+              <span>Art Institute of Chicago</span>
+            </label>
+            <label class="toggle-row">
+              <input class="source-filter" type="checkbox" value="cma" checked />
+              <span>Cleveland Museum of Art</span>
+            </label>
+            <label class="toggle-row">
+              <input class="source-filter" type="checkbox" value="met" />
+              <span>The Met（较慢）</span>
+            </label>
+          </section>
+
+          <section class="filter-section">
+            <h2>常用作家</h2>
+            <div class="quick-grid" id="quickArtists"></div>
+          </section>
+        </aside>
+
+        <section class="atlas-panel" aria-label="地图与关系网络">
+          <div class="atlas-tabs" role="tablist" aria-label="版画家图谱">
+            <button class="atlas-tab-btn active" type="button" data-atlas-tab="map" role="tab" aria-selected="true">
+              <i data-lucide="map"></i>
+              <span>地域归属</span>
+            </button>
+            <button class="atlas-tab-btn" type="button" data-atlas-tab="network" role="tab" aria-selected="false">
+              <i data-lucide="git-fork"></i>
+              <span>传承网络</span>
+            </button>
+          </div>
+
+          <div id="mapTab" class="atlas-tabpage active" data-tabpage="map" role="tabpanel">
+            <div class="section-head atlas-head">
+              <div>
+                <p class="eyebrow">European Map</p>
+                <h2>按版画家归属地浏览</h2>
+              </div>
+              <div class="network-tools" aria-label="地域地图缩放控制">
+                <button id="mapZoomOut" class="icon-btn" type="button" title="缩小">
+                  <i data-lucide="minus"></i>
+                </button>
+                <button id="mapZoomReset" class="icon-btn" type="button" title="复位">
+                  <i data-lucide="maximize-2"></i>
+                </button>
+                <button id="mapZoomIn" class="icon-btn" type="button" title="放大">
+                  <i data-lucide="plus"></i>
+                </button>
+                <span id="mapStatus" class="status-pill">全部地域</span>
+              </div>
+            </div>
+            <div id="artistMap" class="artist-map"></div>
+          </div>
+
+          <div id="networkTab" class="atlas-tabpage" data-tabpage="network" role="tabpanel" hidden>
+            <div class="section-head atlas-head">
+              <div>
+                <p class="eyebrow">Printmaker Network</p>
+                <h2>西方版画家关系网络与传承</h2>
+              </div>
+              <div class="network-tools" aria-label="关系网络缩放控制">
+                <button id="networkZoomOut" class="icon-btn" type="button" title="缩小">
+                  <i data-lucide="minus"></i>
+                </button>
+                <button id="networkZoomReset" class="icon-btn" type="button" title="复位">
+                  <i data-lucide="maximize-2"></i>
+                </button>
+                <button id="networkZoomIn" class="icon-btn" type="button" title="放大">
+                  <i data-lucide="plus"></i>
+                </button>
+                <span id="artistCount" class="status-pill">0 位</span>
+              </div>
+            </div>
+            <div class="network-workspace">
+              <div id="networkGraph" class="network-graph"></div>
+              <div id="artistRoster" class="artist-roster"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="results-panel" aria-live="polite">
+          <div class="result-toolbar">
+            <div>
+              <p class="eyebrow">Collection View</p>
+              <h2 id="resultTitle">检索结果</h2>
+            </div>
+            <button id="openCompare" class="secondary-btn" type="button">
+              <i data-lucide="columns-3"></i>
+              <span>比较 <b id="compareCount">0</b></span>
+            </button>
+            <button id="openQuiz" class="secondary-btn" type="button">
+              <i data-lucide="circle-help"></i>
+              <span>答题挑战</span>
+            </button>
+          </div>
+          <div id="sourceStatus" class="source-status"></div>
+          <div id="loadingState" class="loading-state" hidden>
+            <span class="spinner"></span>
+            正在连接博物馆开放数据源...
+          </div>
+          <div id="emptyState" class="empty-state" hidden>
+            <i data-lucide="folder-search"></i>
+            <h3>没有符合条件的版画</h3>
+            <p>可以放宽作家、主题、地域或年代条件后重新检索。</p>
+          </div>
+          <div id="resultsGrid" class="results-grid"></div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <b>公共版权声明</b>
+        本站为AI应用与版画鉴赏演示项目，馆藏图像与元数据来自公开博物馆接口。The Met、Art Institute of Chicago
+        与 Cleveland Museum of Art 的开放数据通常以 CC0 或公共领域方式发布；具体权利状态以每件作品的博物馆原始记录为准。本站不主张对原始馆藏图像拥有版权。
+      </footer>
+    </div>
+
+    <dialog id="zoomDialog" class="modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Detail Viewer</p>
+          <h2 id="zoomTitle">细节放大</h2>
+        </div>
+        <button id="closeZoom" class="icon-btn" type="button" title="关闭">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="zoomViewer"></div>
+      <p id="zoomMeta" class="modal-meta"></p>
+    </dialog>
+
+    <dialog id="compareDialog" class="modal compare-modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Side by Side</p>
+          <h2>收藏比较</h2>
+        </div>
+        <button id="closeCompare" class="icon-btn" type="button" title="关闭">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="compareGrid" class="compare-grid"></div>
+    </dialog>
+
+    <dialog id="quizDialog" class="modal quiz-modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Print Quiz</p>
+          <h2>版画眼力挑战</h2>
+        </div>
+        <button id="closeQuiz" class="icon-btn" type="button" title="关闭">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="quiz-body">
+        <div class="quiz-scorebar">
+          <span id="quizProgress">第 1 / 10 题</span>
+          <strong id="quizScore">0 / 100</strong>
+        </div>
+        <div class="quiz-work">
+          <img id="quizImage" alt="随机版画题目" />
+          <div>
+            <p id="quizType" class="eyebrow">Guess</p>
+            <h3 id="quizQuestion">请选择答案</h3>
+            <p id="quizWorkMeta" class="meta-line"></p>
+          </div>
+        </div>
+        <div id="quizOptions" class="quiz-options"></div>
+        <div id="quizFeedback" class="quiz-feedback" hidden></div>
+        <div class="quiz-actions">
+          <button id="restartQuiz" class="secondary-btn" type="button">
+            <i data-lucide="rotate-ccw"></i>
+            <span>重新开始</span>
+          </button>
+          <button id="nextQuiz" class="primary-btn" type="button">
+            <i data-lucide="arrow-right"></i>
+            <span>下一题</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="artistDialog" class="modal artist-modal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">Printmaker Profile</p>
+          <h2 id="artistDialogTitle">版画家介绍</h2>
+        </div>
+        <button id="closeArtistDialog" class="icon-btn" type="button" title="关闭">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="artist-detail">
+        <div class="artist-detail-head">
+          <div id="artistDetailAvatar" class="artist-detail-avatar"></div>
+          <div>
+            <p id="artistDetailMeta" class="meta-line"></p>
+            <p id="artistDetailBio" class="artist-bio"></p>
+          </div>
+        </div>
+        <div>
+          <h3>代表作品</h3>
+          <div id="artistWorks" class="artist-works"></div>
+        </div>
+        <div class="artist-detail-actions">
+          <button id="searchArtistWorks" class="primary-btn" type="button">
+            <i data-lucide="search"></i>
+            <span>检索代表作</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="artistTooltip" class="artist-tooltip" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/openseadragon@5.0.1/build/openseadragon/openseadragon.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="./artists.js"></script>
+    <script src="./app.js" defer></script>
+  </body>
+</html>
